@@ -113,7 +113,6 @@
             </div>
 
         </main>
-
         <footer>
             <p>6 attempts · 5 letters</p>
         </footer>
@@ -252,7 +251,9 @@
             if(guess == target)
             {
                 gameOver = true;
+                
                 alert("you won");
+                 restartGame()
                 return;
             }
             
@@ -266,7 +267,8 @@
 
               if (currentRow === 6) {
                     gameOver = true;
-                    alert("Game over!");
+                    alert(`Game over! word was: ${target}`);
+                    restartGame()
                     return;
                 }
 
@@ -274,7 +276,6 @@
 
 
 
-        //keyboard screen buttons
 
         const keyboardButtons = document.querySelectorAll(".keyboard button");
 
@@ -304,8 +305,28 @@
 
 
 
+        const restartButton = document.querySelector("#restart");
 
+        restartButton.addEventListener("click", restartGame);
+        async function restartGame() {
 
+            // Reset game variables
+            currentGuess = "";
+            currentRow = 0;
+            gameOver = false;
+            isChecking = false;
+            targetWord = "";
+
+            // Clear all tiles
+            tiles.forEach(tile => {
+                tile.textContent = "";
+                tile.style.backgroundColor = "";
+            });
+
+            // Fetch a new word
+            await getWord();
+
+        }
     </script>
 </body>
 </html>

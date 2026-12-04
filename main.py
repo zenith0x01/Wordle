@@ -4,6 +4,9 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+
+import random
+
 app = FastAPI()
 
 # so fastapi can fetch the style.css
@@ -22,7 +25,12 @@ def serve_frontend():
 
 @app.get("/getWord")
 def get_Word():
-    return {"word":"laude"}
+    with open("words.txt", "r") as f:
+        words = f.read().splitlines()
+
+    word = random.choice(words) 
+
+    return {"word": word.upper()}
 
 
     
