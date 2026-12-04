@@ -1,0 +1,145 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background-color: #121213;
+    color: white;
+    font-family: Arial, sans-serif;
+    min-height: 100vh;
+}
+
+.container {
+    width: 100%;
+    max-width: 600px;
+    margin: auto;
+    padding: 20px;
+}
+
+/* Header */
+
+header {
+    text-align: center;
+    padding: 20px;
+    border-bottom: 1px solid #3a3a3c;
+}
+
+header h1 {
+    font-size: 32px;
+    letter-spacing: 5px;
+}
+
+header p {
+    color: #818384;
+    margin-top: 8px;
+}
+
+/* Game Board */
+
+.board {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    align-items: center;
+    margin: 35px auto;
+}
+
+.row {
+    display: flex;
+    gap: 5px;
+}
+
+.tile {
+    width: 55px;
+    height: 55px;
+    border: 2px solid #3a3a3c;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 28px;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+/* Tile colors for your future JS */
+
+.correct {
+    background-color: #538d4e;
+    border-color: #538d4e;
+}
+
+.present {
+    background-color: #b59f3b;
+    border-color: #b59f3b;
+}
+
+.absent {
+    background-color: #3a3a3c;
+    border-color: #3a3a3c;
+}
+
+/* Keyboard */
+
+.keyboard {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-top: 40px;
+}
+
+.keyboard-row {
+    display: flex;
+    justify-content: center;
+    gap: 5px;
+    width: 100%;
+}
+
+.keyboard button {
+    background-color: #818384;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    height: 55px;
+    flex: 1;
+    max-width: 43px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.keyboard button:hover {
+    background-color: #a0a1a2;
+}
+
+.keyboard button.wide {
+    max-width: 65px;
+    font-size: 11px;
+}
+
+/* Footer */
+
+footer {
+    text-align: center;
+    margin-top: 35px;
+    color: #818384;
+    font-size: 13px;
+}
+
+/* Responsive */
+
+@media (max-width: 400px) {
+    .tile {
+        width: 45px;
+        height: 45px;
+        font-size: 23px;
+    }
+
+    .keyboard button {
+        height: 48px;
+        font-size: 11px;
+    }
+}

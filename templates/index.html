@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wordle</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+    <div class="container">
+
+        <header>
+            <h1>WORDLE</h1>
+            <p>Guess the five-letter word</p>
+        </header>
+
+        <main>
+
+            <!-- Game Board -->
+            <div class="board">
+
+                <div class="row">
+                    <div class="tile"></div>
+                    <div class="tile"></div>
+                    <div class="tile"></div>
+                    <div class="tile"></div>
+                    <div class="tile"></div>
+                </div>
+
+                <div class="row">
+                    <div class="tile"></div>
+                    <div class="tile"></div>
+                    <div class="tile"></div>
+                    <div class="tile"></div>
+                    <div class="tile"></div>
+                </div>
+
+                <div class="row">
+                    <div class="tile"></div>
+                    <div class="tile"></div>
+                    <div class="tile"></div>
+                    <div class="tile"></div>
+                    <div class="tile"></div>
+                </div>
+
+                <div class="row">
+                    <div class="tile"></div>
+                    <div class="tile"></div>
+                    <div class="tile"></div>
+                    <div class="tile"></div>
+                    <div class="tile"></div>
+                </div>
+
+                <div class="row">
+                    <div class="tile"></div>
+                    <div class="tile"></div>
+                    <div class="tile"></div>
+                    <div class="tile"></div>
+                    <div class="tile"></div>
+                </div>
+
+                <div class="row">
+                    <div class="tile"></div>
+                    <div class="tile"></div>
+                    <div class="tile"></div>
+                    <div class="tile"></div>
+                    <div class="tile"></div>
+                </div>
+
+            </div>
+
+            <!-- Keyboard -->
+            <div class="keyboard">
+
+                <div class="keyboard-row">
+                    <button>Q</button>
+                    <button>W</button>
+                    <button>E</button>
+                    <button>R</button>
+                    <button>T</button>
+                    <button>Y</button>
+                    <button>U</button>
+                    <button>I</button>
+                    <button>O</button>
+                    <button>P</button>
+                </div>
+
+                <div class="keyboard-row">
+                    <button>A</button>
+                    <button>S</button>
+                    <button>D</button>
+                    <button>F</button>
+                    <button>G</button>
+                    <button>H</button>
+                    <button>J</button>
+                    <button>K</button>
+                    <button>L</button>
+                </div>
+
+                <div class="keyboard-row">
+                    <button class="wide">ENTER</button>
+                    <button>Z</button>
+                    <button>X</button>
+                    <button>C</button>
+                    <button>V</button>
+                    <button>B</button>
+                    <button>N</button>
+                    <button>M</button>
+                    <button class="wide">⌫</button>
+                </div>
+
+            </div>
+
+        </main>
+
+        <footer>
+            <p>6 attempts · 5 letters</p>
+        </footer>
+
+    </div>
+
+    <script>
+        const rows = document.querySelectorAll(".row"); //6 rows
+        const tiles = document.querySelectorAll(".tile"); // 30 tiles
+
+
+        let currentGuess = "";
+        let currentRow = 0;
+        let gameOver = false;
+
+
+        function updateTiles() {
+
+            const currentTiles = rows[currentRow].querySelectorAll(".tile");
+
+            for (let i = 0; i < 5; i++) {
+
+                currentTiles[i].textContent = currentGuess[i] || "";
+
+            }
+        }
+
+
+        function addLetter(letter) {
+
+            if (currentGuess.length < 5 && !gameOver) {
+
+                currentGuess += letter;
+                updateTiles();
+
+            }
+
+        }  
+
+        function removeLetter() {
+
+            if(gameOver) return;
+            currentGuess = currentGuess.slice(0, -1);
+
+            updateTiles();
+
+        }
+
+        document.addEventListener("keydown", (event) => {
+
+            const key = event.key;
+
+            if (/^[a-zA-Z]$/.test(key)) {
+
+                addLetter(key.toUpperCase());
+
+            }
+
+            else if (key === "Backspace") {
+
+                event.preventDefault();
+                removeLetter();
+
+            }
+            else if (key === "Enter")
+            {
+                validateAndColor();
+            }
+
+        });
+
+
+        const API = "http://localhost:8000";
+
+        let targetWord = "";
+        
+        async function getWord() {
+
+            const response = await fetch(`${API}/getWord`);
+
+            const data = await response.json();
+
+            targetWord = data.word;
+
+
+        }
+        
+        let isChecking = false;
+        async function validateAndColor()
+        {
+            if (isChecking || gameOver || currentGuess.length !== 5) {
+                    return;
+                }
+
+                isChecking = true;
+    
+            const guess = currentGuess.toUpperCase();
+            
+            if(!targetWord)
+            {
+                await getWord();
+            }
+            
+            const target = targetWord.toUpperCase();
+            // 0 - no color
+            // 1 - yellow
+            // 2 - green
+            let arr = Array(5).fill(0);
+
+            for(let i = 0;i < 5;i++)    
+            {
+                if(guess[i] == target[i])
+                {
+                    arr[i] = 2;
+                }
+                else if(target.includes(guess[i]))
+                {
+                    arr[i] = 1
+                }
+
+            const currentTiles = rows[currentRow].querySelectorAll(".tile");
+
+                if(arr[i] == 1)
+                {
+                    
+                    currentTiles[i].style.backgroundColor = "yellow";
+        
+                }
+                else if(arr[i] == 2)
+                {
+                    currentTiles[i].style.backgroundColor = "green";
+
+                }
+
+            }
+            if(guess == target)
+            {
+                gameOver = true;
+                alert("you won");
+                return;
+            }
+            
+
+            
+
+            console.log(currentGuess,currentRow);
+            currentRow++;
+            currentGuess="";
+            isChecking = false;
+
+              if (currentRow === 6) {
+                    gameOver = true;
+                    alert("Game over!");
+                    return;
+                }
+
+        }
+
+
+
+        //keyboard screen buttons
+
+        const keyboardButtons = document.querySelectorAll(".keyboard button");
+
+
+
+                keyboardButtons.forEach(button => {
+
+            button.addEventListener("click", () => {
+
+                const key = button.textContent.trim();
+
+                if (key === "ENTER") {
+                    validateAndColor();
+                }
+
+                else if (key === "⌫") {
+                    removeLetter(); 
+                }
+
+                else {
+                    addLetter(key);
+                }
+
+            });
+
+        });
+
+
+
+
+
+    </script>
+</body>
+</html>
