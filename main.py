@@ -1,21 +1,63 @@
 
 import uvicorn
-from fastapi import FastAPI
+import random
+import uuid
+
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from pydantic import BaseModel, Field
+from typing import Literal
 
-import random
+
+# -------------------------
+# PYDANTIC MODELS
+# -------------------------
+
+class GameState(BaseModel):
+    word: str
+    attempts: int = 0
+    status: Literal["active", "won", "lost"] = "active"
+
+
+class GuessRequest(BaseModel):
+    guess: str = Field(
+        min_length=5,
+        max_length=5,
+        pattern=r"^[a-zA-Z]{5}$"
+    )
+
+
+class CreateGameResponse(BaseModel):
+    game_id: str
+    status: str
+    attempts_remaining: int
+
+
+class GuessResponse(BaseModel):
+    result: list[int]
+    attempts: int
+    attempts_remaining: int
+    status: str
+
+
+# -------------------------
+# FASTAPI
+# -------------------------
 
 app = FastAPI()
 
-# so fastapi can fetch the style.css
-app.mount("/static", StaticFiles(directory="templates"), name="static")
+app.mount(
+    "/static",
+    StaticFiles(directory="templates"),
+    name="static"
+)
 
 
 @app.get("/")
 def root():
-    return {"message":"server is running"}
+    return {"message": "Server is running"}
 
 
 @app.get("/game")
@@ -23,17 +65,97 @@ def serve_frontend():
     return FileResponse("./templates/index.html")
 
 
-@app.get("/getWord")
-def get_Word():
+# -------------------------
+# TEMPORARY DATABASE
+# -------------------------
+
+games: dict[str, GameState] = {}
+
+
+# -------------------------
+# CREATE GAME
+# -------------------------
+
+@app.post("/games", response_model=CreateGameResponse)
+def create_game():
+
+    game_id = str(uuid.uuid4())
+
     with open("words.txt", "r") as f:
         words = f.read().splitlines()
 
-    word = random.choice(words) 
+    word = random.choice(words).upper()
 
-    return {"word": word.upper()}
+    games[game_id] = GameState(word=word)
+
+    return CreateGameResponse(
+        game_id=game_id,
+        status="active",
+        attempts_remaining=6
+    )
 
 
-    
+# -------------------------
+# SUBMIT GUESS
+# -------------------------
+
+@app.post(
+    "/games/{game_id}/guess",
+    response_model=GuessResponse
+)
+def validateword(game_id: str, data: GuessRequest):
+
+    if game_id not in games:
+        raise HTTPException(
+            status_code=404,
+            detail="Game not found"
+        )
+
+    game_data = games[game_id]
+
+    if game_data.status != "active":
+        raise HTTPException(
+            status_code=400,
+            detail="Game is already over"
+        )
+
+    guess = data.guess.upper()
+    word = game_data.word
+
+    arr = [0] * 5
+    remaining = list(word)
+
+    # First pass: Green letters
+    for i in range(5):
+
+        if guess[i] == word[i]:
+            arr[i] = 2
+            remaining[i] = None
+
+    # Second pass: Yellow letters
+    for i in range(5):
+
+        if arr[i] == 0 and guess[i] in remaining:
+
+            arr[i] = 1
+            remaining[remaining.index(guess[i])] = None
+
+    # Update game state
+    game_data.attempts += 1
+
+    if all(value == 2 for value in arr):
+        game_data.status = "won"
+
+    elif game_data.attempts == 6:
+        game_data.status = "lost"
+
+    return GuessResponse(
+        result=arr,
+        attempts=game_data.attempts,
+        attempts_remaining=6 - game_data.attempts,
+        status=game_data.status
+    )
+
 
 if __name__ == "__main__":
     uvicorn.run(app, host="localhost", port=8000)

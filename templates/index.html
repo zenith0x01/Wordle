@@ -116,19 +116,23 @@
         <footer>
             <p>6 attempts · 5 letters</p>
         </footer>
-
+        <button id="restart">RESTART GAME</button>      
     </div>
-
+    
     <script>
         const rows = document.querySelectorAll(".row"); //6 rows
         const tiles = document.querySelectorAll(".tile"); // 30 tiles
+        const API = "http://localhost:8000";
 
 
         let currentGuess = "";
         let currentRow = 0;
         let gameOver = false;
+        let gameID = null;
 
+        getGameID();
 
+        
         function updateTiles() {
 
             const currentTiles = rows[currentRow].querySelectorAll(".tile");
@@ -179,102 +183,106 @@
             }
             else if (key === "Enter")
             {
+            
                 validateAndColor();
             }
 
         });
 
 
-        const API = "http://localhost:8000";
 
-        let targetWord = "";
         
-        async function getWord() {
+        let isChecking = false;
+        async function validateAndColor() {
 
-            const response = await fetch(`${API}/getWord`);
+            if (isChecking || gameOver || currentGuess.length !== 5 || !gameID) {
+                return;
+            }
+
+            isChecking = true;
+
+            try {
+
+                const guess = currentGuess.toUpperCase();
+
+            
+                const response = await fetch(
+                    `${API}/games/${gameID}/guess`,
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            guess: guess
+                        })
+                    }
+                );
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.detail || "Something went wrong");
+                }
+
+                const arr = data.result;
+
+                const currentTiles = rows[currentRow].querySelectorAll(".tile");
+
+                for (let i = 0; i < 5; i++) {
+
+                    if (arr[i] === 2) {
+                        currentTiles[i].style.backgroundColor = "green";
+                    }
+
+                    else if (arr[i] === 1) {
+                        currentTiles[i].style.backgroundColor = "yellow";
+                    }
+
+                    else {
+                        currentTiles[i].style.backgroundColor = "gray";
+                    }
+                }
+
+                if (data.status === "won") {
+                    gameOver = true;
+                    alert("You won!");
+                    return;
+                }
+
+                if (data.status === "lost") {
+                    gameOver = true;
+                    alert("Game over!");
+                    return;
+                }
+
+                currentRow++;
+                currentGuess = "";
+
+            }
+
+            catch (error) {
+                console.error(error);
+            }
+
+            finally {
+                isChecking = false;
+                restartButton.disabled = false;    
+
+            }
+        }
+
+
+        async function getGameID() {
+
+            const response = await fetch(`${API}/games`, {
+                method: "POST"
+            });
 
             const data = await response.json();
 
-            targetWord = data.word;
-
-
+            gameID = data.game_id;
         }
-        
-        let isChecking = false;
-        async function validateAndColor()
-        {
-            if (isChecking || gameOver || currentGuess.length !== 5) {
-                    return;
-                }
-
-                isChecking = true;
-    
-            const guess = currentGuess.toUpperCase();
-            
-            if(!targetWord)
-            {
-                await getWord();
-            }
-            
-            const target = targetWord.toUpperCase();
-            // 0 - no color
-            // 1 - yellow
-            // 2 - green
-            let arr = Array(5).fill(0);
-
-            for(let i = 0;i < 5;i++)    
-            {
-                if(guess[i] == target[i])
-                {
-                    arr[i] = 2;
-                }
-                else if(target.includes(guess[i]))
-                {
-                    arr[i] = 1
-                }
-
-            const currentTiles = rows[currentRow].querySelectorAll(".tile");
-
-                if(arr[i] == 1)
-                {
-                    
-                    currentTiles[i].style.backgroundColor = "yellow";
-        
-                }
-                else if(arr[i] == 2)
-                {
-                    currentTiles[i].style.backgroundColor = "green";
-
-                }
-
-            }
-            if(guess == target)
-            {
-                gameOver = true;
-                
-                alert("you won");
-                 restartGame()
-                return;
-            }
-            
-
-            
-
-            console.log(currentGuess,currentRow);
-            currentRow++;
-            currentGuess="";
-            isChecking = false;
-
-              if (currentRow === 6) {
-                    gameOver = true;
-                    alert(`Game over! word was: ${target}`);
-                    restartGame()
-                    return;
-                }
-
-        }
-
-
 
 
         const keyboardButtons = document.querySelectorAll(".keyboard button");
@@ -315,17 +323,14 @@
             currentRow = 0;
             gameOver = false;
             isChecking = false;
-            targetWord = "";
 
-            // Clear all tiles
+
             tiles.forEach(tile => {
                 tile.textContent = "";
                 tile.style.backgroundColor = "";
             });
 
-            // Fetch a new word
-            await getWord();
-
+            await getGameID();
         }
     </script>
 </body>
