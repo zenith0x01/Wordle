@@ -12,6 +12,8 @@ The backend also maintains individual game states, tracks attempts, and determin
 - **FastAPI** – REST API development
 - **Pydantic** – Request validation and response models
 - **Uvicorn** – ASGI server
+- **SQLAlchemy** – Database access and game persistence
+- **PostgreSQL** – Persistent game storage
 - **UUID** – Unique game identification
 
 ## Features
@@ -21,7 +23,8 @@ The backend also maintains individual game states, tracks attempts, and determin
 - Validate guesses and return character-level feedback.
 - Handle duplicate letters correctly.
 - Track the number of attempts.
-- Maintain independent game states.
+- Store independent game states in PostgreSQL.
+- Preserve games, attempts, and status across server restarts.
 - Automatically determine win/loss conditions.
 - Reject invalid guesses and requests for completed games.
 
@@ -116,15 +119,18 @@ Returns a basic message to confirm that the server is running.
 wordle/
 │
 ├── main.py
+├── database.py
+├── requirements.txt
 ├── words.txt
 │
 └── templates/
     ├── index.html
     ├── style.css
-    └── app.js
 ```
 
-- `main.py` – FastAPI application, game creation, validation logic and game state management.
+- `main.py` – FastAPI application, game creation, and guess validation.
+- `database.py` – SQLAlchemy model and database operations for game state.
+- `requirements.txt` – Python dependencies.
 - `words.txt` – Collection of five-letter words used to generate target words.
 - `templates/` – Frontend files served by FastAPI.
 
@@ -157,13 +163,29 @@ Linux/macOS:
 source venv/bin/activate
 ```
 
-**3. Install dependencies**
+**3. Create a PostgreSQL database**
 
-```bash
-pip install fastapi uvicorn
+Create a PostgreSQL database named `urlsho`, or set `DATABASE_URL` to point to a database you have created. The default connection URL is:
+
+```text
+postgresql+psycopg://postgres:postgres@localhost:5432/urlsho
 ```
 
-**4. Start the server**
+For example, in PowerShell, configure a different database connection with:
+
+```powershell
+$env:DATABASE_URL = "postgresql+psycopg://<user>:<password>@localhost:5432/<database>"
+```
+
+The application creates its `games` table the first time a game is created.
+
+**4. Install dependencies**
+
+```bash
+pip install -r requirements.txt
+```
+
+**5. Start the server**
 
 ```bash
 python main.py
@@ -183,9 +205,7 @@ FastAPI interactive API documentation is available at:
 
 ## Current Limitations
 
-- Game states are stored in an in-memory Python dictionary.
-- All game data is lost when the server restarts.
-- The application currently does not use a persistent database.
+- The database must be running and accessible using `DATABASE_URL`.
 - There is no user authentication or account management.
 - The application is intended as a learning project, not a production deployment.
 
@@ -193,7 +213,7 @@ FastAPI interactive API documentation is available at:
 
 - Designing REST API endpoints using FastAPI.
 - Working with Pydantic models for request validation and response structures.
-- Managing independent game states using unique identifiers.
+- Persisting independent game states with SQLAlchemy and PostgreSQL.
 - Implementing game logic on the backend.
 - Handling duplicate characters in word validation.
 - Separating frontend responsibilities from backend game logic.
