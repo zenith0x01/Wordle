@@ -251,7 +251,16 @@
 
                 if (data.status === "lost") {
                     gameOver = true;
-                    alert("Game over!");
+
+                    const wordResponse = await fetch(`${API}/games/${gameID}`);
+                    const gameData = await wordResponse.json();
+
+                    if (!wordResponse.ok) {
+                        throw new Error(gameData.detail || "Could not retrieve the answer");
+                    }
+
+                    alert(`Game over! The word was ${gameData.word}.`);
+
                     return;
                 }
 

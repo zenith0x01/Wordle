@@ -108,6 +108,33 @@ def create_game():
 
 
 # -------------------------
+# GET GAME ANSWER
+# -------------------------
+
+@app.get("/games/{game_id}", response_model=GameState)
+def get_game_state(game_id: str):
+    db = SessionLocal()
+    try:
+        state = get_game(db, game_id)
+    finally:
+        db.close()
+
+    if state is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Game not found"
+        )
+
+    if state["status"] != "lost":
+        raise HTTPException(
+            status_code=400,
+            detail="The answer is only available after the game is lost"
+        )
+
+    return GameState(**state)
+
+
+# -------------------------
 # SUBMIT GUESS
 # -------------------------
 

@@ -92,13 +92,31 @@ Submits a five-letter word for validation.
 
 The `result` array contains the validation result for each character.
 
-### 3. Serve the Frontend
+### 3. Get the Answer After a Loss
+
+`GET /games/{game_id}`
+
+Returns the game state, including the answer, after the player has used all six attempts.
+
+**Response:**
+
+```json
+{
+    "word": "CRANE",
+    "attempts": 6,
+    "status": "lost"
+}
+```
+
+Returns `404` if the game does not exist and `400` if the game has not been lost.
+
+### 4. Serve the Frontend
 
 `GET /game`
 
 Serves the game's HTML frontend.
 
-### 4. Root Endpoint
+### 5. Root Endpoint
 
 `GET /`
 
