@@ -2,6 +2,7 @@
 import uvicorn
 import random
 import uuid
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
@@ -10,6 +11,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from typing import Literal
 
+
+from database import SessionLocal, createe_game, get_game, save_game
 
 # -------------------------
 # PYDANTIC MODELS
@@ -65,12 +68,6 @@ def serve_frontend():
     return FileResponse("./templates/index.html")
 
 
-# -------------------------
-# TEMPORARY DATABASE
-# -------------------------
-
-games: dict[str, GameState] = {}
-
 
 # -------------------------
 # CREATE GAME
@@ -81,12 +78,27 @@ def create_game():
 
     game_id = str(uuid.uuid4())
 
-    with open("words.txt", "r") as f:
-        words = f.read().splitlines()
+    words_path = Path(__file__).with_name("words.txt")
+    with words_path.open("r", encoding="utf-8") as f:
+        words = [
+            word.strip().upper()
+            for word in f.read().splitlines()
+            if len(word.strip()) == 5 and word.strip().isalpha()
+        ]
 
-    word = random.choice(words).upper()
+    if not words:
+        raise HTTPException(status_code=500, detail="No valid words are available")
 
-    games[game_id] = GameState(word=word)
+    word = random.choice(words)
+
+    print(word)
+    
+    db = SessionLocal()
+    try:
+        createe_game(db=db, game_id=game_id, word=word)
+    finally:
+        db.close()
+        
 
     return CreateGameResponse(
         game_id=game_id,
@@ -105,23 +117,25 @@ def create_game():
 )
 def validateword(game_id: str, data: GuessRequest):
 
-    if game_id not in games:
+    db = SessionLocal()
+    state = get_game(db, game_id)
+
+    if state is None:
+        db.close()
         raise HTTPException(
             status_code=404,
             detail="Game not found"
         )
 
-    game_data = games[game_id]
-
-    if game_data.status != "active":
+    if state["status"] != "active":
+        db.close()
         raise HTTPException(
             status_code=400,
             detail="Game is already over"
         )
 
     guess = data.guess.upper()
-    word = game_data.word
-
+    word = state["word"].upper()
     arr = [0] * 5
     remaining = list(word)
 
@@ -141,19 +155,24 @@ def validateword(game_id: str, data: GuessRequest):
             remaining[remaining.index(guess[i])] = None
 
     # Update game state
-    game_data.attempts += 1
+    state["attempts"] += 1
 
     if all(value == 2 for value in arr):
-        game_data.status = "won"
+        state["status"] = "won"
 
-    elif game_data.attempts == 6:
-        game_data.status = "lost"
+    elif state["attempts"] == 6:
+        state["status"] = "lost"
+
+    try:
+        save_game(db, game_id, state)
+    finally:
+        db.close()
 
     return GuessResponse(
         result=arr,
-        attempts=game_data.attempts,
-        attempts_remaining=6 - game_data.attempts,
-        status=game_data.status
+        attempts=state["attempts"],
+        attempts_remaining=6 - state["attempts"],
+        status=state["status"]
     )
 
 

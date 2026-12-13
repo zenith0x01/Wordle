@@ -116,7 +116,6 @@
         <footer>
             <p>6 attempts · 5 letters</p>
         </footer>
-        <button id="restart">RESTART GAME</button>      
     </div>
     
     <script>
@@ -267,7 +266,6 @@
 
             finally {
                 isChecking = false;
-                restartButton.disabled = false;    
 
             }
         }
@@ -313,25 +311,7 @@
 
 
 
-        const restartButton = document.querySelector("#restart");
 
-        restartButton.addEventListener("click", restartGame);
-        async function restartGame() {
-
-            // Reset game variables
-            currentGuess = "";
-            currentRow = 0;
-            gameOver = false;
-            isChecking = false;
-
-
-            tiles.forEach(tile => {
-                tile.textContent = "";
-                tile.style.backgroundColor = "";
-            });
-
-            await getGameID();
-        }
     </script>
 </body>
 </html>
